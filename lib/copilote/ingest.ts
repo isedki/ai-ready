@@ -89,19 +89,56 @@ export function importEmailKb(db: Store, kbPath = process.env.KB_DB ?? 'data/kb.
     SELECT id, subject, participants, first_date, last_date, message_count, text
     FROM threads WHERE status NOT IN ('skipped') AND text IS NOT NULL AND length(text) > 40
   `).all() as { id: string; subject: string; participants: string; first_date: string; last_date: string; message_count: number; text: string }[]
+  const hasMessages = (kb.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE type = 'table' AND name = 'messages'").get() as { n: number }).n > 0
+  let rebuilt = 0
   for (const t of threads) {
     const people = (JSON.parse(t.participants || '[]') as { addr: string; name: string }[]).map(p => p.name || p.addr).slice(0, 8).join(', ')
-    const chunks = chunkSections([{ text: t.text, heading: t.subject, locator: `${t.first_date?.slice(0, 10)} → ${t.last_date?.slice(0, 10)}` }])
+    // threads.text is cut at 40 000 characters for the extraction step; the document base wants the whole thread.
+    const full = hasMessages ? fullThreadText(kb, t.id, t.text) : null
+    if (full) rebuilt++
+    const text = full ?? t.text
+    const chunks = chunkSections([{ text, heading: t.subject, locator: `${t.first_date?.slice(0, 10)} → ${t.last_date?.slice(0, 10)}` }])
     const res = upsertSource(db, {
       uri: `kb-thread:${t.id}`, kind: 'email', title: t.subject || '(sans objet)', date: t.last_date?.slice(0, 10) ?? null,
-      author: people, sha256: createHash('sha256').update(t.text).digest('hex'),
+      author: people, sha256: createHash('sha256').update(text).digest('hex'),
     }, chunks)
     rep[res]++
     if (res !== 'unchanged') rep.chunks += chunks.length
   }
   kb.close()
-  log?.(`${threads.length} fils lus dans ${kbPath}`)
+  log?.(`${threads.length} fils lus dans ${kbPath} (${rebuilt} reconstruits en entier depuis les messages)`)
   return rep
+}
+
+/**
+ * The whole thread rebuilt from its messages: every message body in date order, then every
+ * distinct quoted history (an exchange the mailbox owner only saw quoted, e.g. a reply sent to
+ * someone else, survives only there). Nothing is cut: the chunker splits long threads.
+ * Returns null when the thread has no stored messages (older databases): the caller keeps threads.text.
+ */
+export function fullThreadText(kb: DatabaseSync, threadId: string, fallbackHeader: string): string | null {
+  const msgs = kb.prepare(`
+    SELECT date, from_addr, to_addrs, cc_addrs, body_clean, body_quoted, is_noise
+    FROM messages WHERE thread_id = ? ORDER BY date
+  `).all(threadId) as { date: string | null; from_addr: string; to_addrs: string; cc_addrs: string; body_clean: string | null; body_quoted: string | null; is_noise: number }[]
+  if (!msgs.length) return null
+  const addrs = (j: string) => { try { return (JSON.parse(j || '[]') as { addr: string }[]).map(a => a.addr).join(', ') } catch { return '' } }
+  const blocks: string[] = []
+  let i = 0
+  for (const m of msgs) {
+    if (m.is_noise || !(m.body_clean ?? '').trim()) continue
+    const cc = addrs(m.cc_addrs)
+    blocks.push(`[${++i}] ${m.date?.slice(0, 16).replace('T', ' ') ?? '?'} | From: ${m.from_addr} | To: ${addrs(m.to_addrs)}${cc ? ` | Cc: ${cc}` : ''}\n${m.body_clean!.trim()}`)
+  }
+  // Keep each quoted history unless a longer one already contains it (a later reply quotes the earlier ones).
+  const quoted = msgs.map(m => ({ date: m.date, q: (m.body_quoted ?? '').trim() }))
+    .filter(x => x.q.length > 80).map(x => ({ ...x, n: x.q.replace(/\s+/g, ' ') }))
+  const kept = quoted.filter((x, i) => !quoted.some((y, j) => j !== i && y.n.length >= x.n.length && y.n.includes(x.n) && (y.n.length > x.n.length || j < i)))
+  for (const x of kept.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')))
+    blocks.push(`[historique cité dans le message du ${x.date?.slice(0, 10) ?? '?'}]\n${redactSecrets(x.q)}`)
+  if (!blocks.length) return null
+  const header = fallbackHeader.split('\n\n')[0]   // « Subject: … Participants: … » built by the thread step
+  return `${header}\n\n${blocks.join('\n\n')}`
 }
 
 /** Remove sources whose file no longer exists (a document deleted from the watched folder). */
