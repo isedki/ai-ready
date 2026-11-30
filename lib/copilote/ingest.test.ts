@@ -48,3 +48,19 @@ test('une réponse ou un transfert n\'est jamais classé newsletter', async () =
   assert.equal(noiseReason({ from: 'a@x', subject: 'FW: La demande numéro 42 est créée', body: footer }), null)
   assert.equal(noiseReason({ from: 'promo@x', subject: 'Nouveautés du mois', body: footer }), 'newsletter')
 })
+
+test('prune ne retire jamais une source dont le dossier n\'existe pas ici', async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { pruneMissing } = await import('./ingest')
+  const { openStore, upsertSource } = await import('./store')
+  const dir = mkdtempSync(join(tmpdir(), 'prune-'))
+  const db = openStore(join(dir, 'base.sqlite'))
+  const gone = join(dir, 'supprime.pdf'); writeFileSync(gone, 'x'); rmSync(gone)
+  const elsewhere = '/dossier/d-une/autre-machine/doc.pdf'
+  for (const uri of [gone, elsewhere]) upsertSource(db, { uri, kind: 'doc', title: uri, date: null, author: null, sha256: uri }, [{ text: 'texte', heading: null, locator: null }])
+  assert.equal(pruneMissing(db), 1)
+  const left = (db.prepare('SELECT uri FROM sources').all() as { uri: string }[]).map(r => r.uri)
+  assert.deepEqual(left, [elsewhere])
+})

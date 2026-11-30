@@ -1,6 +1,6 @@
 import { createHash }                          from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { extname, join, resolve }              from 'node:path'
+import { dirname, extname, join, resolve }     from 'node:path'
 import { DatabaseSync }                        from 'node:sqlite'
 import { redactSecrets }                       from '../kb/clean'
 import { chunkSections }                       from './chunk'
@@ -150,6 +150,8 @@ export function fullThreadText(kb: DatabaseSync, threadId: string, fallbackHeade
 export function pruneMissing(db: Store): number {
   const rows = db.prepare("SELECT id, uri FROM sources WHERE uri NOT LIKE 'pack:%' AND uri NOT LIKE 'kb-thread:%'").all() as { id: number; uri: string }[]
   let n = 0
-  for (const r of rows) if (!existsSync(r.uri)) { removeSource(db, r.id); n++ }
+  // Only a file whose folder is still here was deleted. A missing folder means the source was
+  // indexed on another machine (or from a temporary folder): keep it rather than lose it.
+  for (const r of rows) if (!existsSync(r.uri) && existsSync(dirname(r.uri))) { removeSource(db, r.id); n++ }
   return n
 }
