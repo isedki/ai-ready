@@ -40,3 +40,11 @@ test('l\'historique cité d\'un message intermédiaire est conservé, sans doubl
 test('sans messages stockés, on garde le texte existant', () => {
   assert.equal(fullThreadText(kbWith([]), 't1', header), null)
 })
+
+test('une réponse ou un transfert n\'est jamais classé newsletter', async () => {
+  const { noiseReason } = await import('../kb/clean')
+  const footer = 'Merci. Pour vous désinscrire de ces notifications, cliquez ici.'
+  assert.equal(noiseReason({ from: 'a@x', subject: 'RE: Affectation du ticket N° 123', body: footer }), null)
+  assert.equal(noiseReason({ from: 'a@x', subject: 'FW: La demande numéro 42 est créée', body: footer }), null)
+  assert.equal(noiseReason({ from: 'promo@x', subject: 'Nouveautés du mois', body: footer }), 'newsletter')
+})

@@ -105,8 +105,13 @@ export function importEmailKb(db: Store, kbPath = process.env.KB_DB ?? 'data/kb.
     rep[res]++
     if (res !== 'unchanged') rep.chunks += chunks.length
   }
+  // Threads that the mail base now drops (noise only, or no longer present) leave the document base too.
+  const keep = new Set(threads.map(t => `kb-thread:${t.id}`))
+  let removed = 0
+  for (const s of db.prepare("SELECT id, uri FROM sources WHERE uri LIKE 'kb-thread:%'").all() as { id: number; uri: string }[])
+    if (!keep.has(s.uri)) { removeSource(db, s.id); removed++ }
   kb.close()
-  log?.(`${threads.length} fils lus dans ${kbPath} (${rebuilt} reconstruits en entier depuis les messages)`)
+  log?.(`${threads.length} fils lus dans ${kbPath} (${rebuilt} reconstruits en entier depuis les messages, ${removed} anciens fils retirés)`)
   return rep
 }
 

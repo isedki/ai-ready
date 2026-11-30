@@ -165,7 +165,8 @@ export function noiseReason(m: { from: string; subject: string; body: string; me
   if (m.messageClass && !/^IPM\.Note/i.test(m.messageClass)) return `class:${m.messageClass}`
   if (NOISE_SENDER.test(m.from)) return 'sender'
   if (NOISE_SUBJECT.test(m.subject.trim())) return 'subject'
-  if (NOISE_BODY.test(m.body)) return 'newsletter'
+  // A reply or forward written by a person is never a newsletter, even when it quotes a ticketing footer.
+  if (NOISE_BODY.test(m.body) && !/^\s*(re|tr|fw|fwd)\s*:/i.test(m.subject)) return 'newsletter'
   return null
 }
 
