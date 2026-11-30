@@ -12,6 +12,7 @@
     "copilote": "tsx scripts/copilote.ts",
     "agent": "tsx scripts/agent.ts",
     "copilote:mcp": "tsx scripts/copilote-mcp.ts",
+    "copilote:publier": "tsx scripts/copilote-publier.ts",
     "test:agent": "node --import tsx --test lib/agent/*.test.ts",
     "test:kb": "node --import tsx --test lib/kb/ingest/attachments.test.ts",
     "test:local": "node --import tsx --test lib/copilote/local.test.ts",
