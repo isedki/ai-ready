@@ -1,0 +1,8 @@
+{
+  "_comment": "Mise à jour du Copilote (npm run copilote:maj). Seuls les mails dont l'expéditeur est d'un de ces domaines (ou sous-domaine) sont indexés.",
+  "domaines_mails": ["inwi.ma", "waroom.ma", "atos.ai", "atos.net", "bearingpoint.com", "inetum.com", "xelops.com", "assa-associates.com", "comviva.com", "ericsson.com", "salesforce.com", "hps-worldwide.com"],
+  "premier_jour_mails": "2026-11-20",
+  "mails_max": 1500,
+  "jours_conservation_eml": 30,
+  "age_max_exports_heures": 20
+}
