@@ -1,6 +1,7 @@
 {
   "dependencies": ["."],
   "graphs": {
-    "tri_des_mails": "./demo_triage.py:graph"
+    "tri_des_mails": "./demo_triage.py:graph",
+    "controle_cr": "./studio_cr.py:graph"
   }
 }

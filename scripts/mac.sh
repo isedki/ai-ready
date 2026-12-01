@@ -25,8 +25,15 @@ recuperer() {
     if [ -n "$(git status --porcelain -- "$chemin" 2>/dev/null | grep -v '^??')" ]; then
       echec "$chemin a des modifications locales : je n'y touche pas. Envoie-moi une capture de « git status »."
     fi
-    git checkout "origin/$BRANCHE_CODE" -- "$chemin" 2>/dev/null || echec "$chemin introuvable sur la branche $BRANCHE_CODE"
-    git reset -q -- "$chemin"   # les fichiers restent sur le disque, sans rien préparer pour un commit
+    local ref="origin/$BRANCHE_CODE" f
+    git ls-tree -r --name-only "$ref" -- "$chemin" | grep -q . || echec "$chemin introuvable sur la branche $BRANCHE_CODE"
+    git ls-tree -r --name-only "$ref" -- "$chemin" | while IFS= read -r f; do
+      if [ -f "$f" ] && ! git cat-file -e "$(git hash-object "$f")" 2>/dev/null; then
+        # contenu qui n'existe dans aucune version publiée : c'est une modification faite sur ce Mac
+        [ "$(git hash-object "$f")" = "$(git rev-parse "$ref:$f")" ] || { dire "Gardé tel quel (modifié sur ce Mac) : $f"; continue; }
+      fi
+      mkdir -p "$(dirname "$f")" && git show "$ref:$f" > "$f"
+    done
   done
 }
 
