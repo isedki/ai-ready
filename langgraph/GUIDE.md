@@ -11,16 +11,17 @@ On ne passe à la suivante que quand le critère « fini quand » est rempli.
 4. **Un jeu de questions fixe** (`eval/`) : toute modification relance la même évaluation. Le score ne doit jamais baisser.
 5. **Données inwi hors du dépôt** : mails, CR et bases restent sur le Mac (variables `CR_DATA_DIR`, `COPILOTE_DB`). Le dépôt ne contient que du code et des exemples inventés.
 
-## Étape 0 · Installer et lancer ce qui existe (30 min, 0 $)
+## Étape 0 · Installer et lancer ce qui existe (5 min, 0 $)
+
+Une seule commande, depuis le dossier du dépôt, quelle que soit la branche en cours :
 
 ```
-cd langgraph
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python3 -m pytest -q
+bash scripts/mac.sh langgraph
 ```
 
-**Fini quand** : les 4 tests de `test_cr_graph.py` passent.
+Elle récupère `langgraph/`, crée l'environnement Python, installe les paquets et lance les tests. Elle finit par OK ou ECHEC.
+
+**Fini quand** : la dernière ligne est « OK : langgraph installé, 4 passed ».
 
 ## Étape 1 · L'état, les nœuds, les arêtes (1 h, 0 $)
 
