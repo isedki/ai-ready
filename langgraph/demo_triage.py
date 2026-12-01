@@ -42,6 +42,7 @@ g.add_edge("brouillon", "validation")
 g.add_edge("validation", END)
 g.add_edge("ignorer", END)
 app = g.compile(checkpointer=InMemorySaver())   # le checkpointer garde le dossier pendant la pause
+graph = g.compile()   # version pour LangGraph Studio (bash scripts/mac.sh studio) : le serveur fournit sa propre mémoire
 
 
 def montrer(etape):

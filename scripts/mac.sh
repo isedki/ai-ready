@@ -2,6 +2,7 @@
 # Un seul script pour le Mac. Usage :
 #   bash scripts/mac.sh langgraph   étape 0 du guide : récupère langgraph/, installe, lance les tests
 #   bash scripts/mac.sh demo        démo commentée : un graphe qui trie 3 mails, case par case
+#   bash scripts/mac.sh studio      ouvre le graphe de la démo dans LangGraph Studio (navigateur)
 #   bash scripts/mac.sh copilote    met la base documentaire à jour et la publie (comme la tâche de 7h05)
 #   bash scripts/mac.sh etat        dit ce qui est installé et à jour, sans rien changer
 # Chaque commande écrit son résultat dans ~/.phenix-mac.log et finit par une ligne OK ou ECHEC.
@@ -58,6 +59,15 @@ case "${1:-}" in
     [ -x langgraph/.venv/bin/python ] || echec "lance d'abord : bash scripts/mac.sh langgraph"
     (cd langgraph && .venv/bin/python demo_triage.py) || echec "la démo a planté"
     dire "OK : démo terminée. Le code est dans langgraph/demo_triage.py"
+    ;;
+  studio)
+    recuperer langgraph scripts/mac.sh
+    [ -x langgraph/.venv/bin/python ] || echec "lance d'abord : bash scripts/mac.sh langgraph"
+    cd langgraph
+    [ -x .venv/bin/langgraph ] || .venv/bin/pip install -q "langgraph-cli[inmem]" >>"$LOG" 2>&1 || echec "installation de LangGraph Studio (détail dans $LOG)"
+    dire "Studio démarre. Ouvre le lien « Studio UI » affiché ci-dessous. Pour arrêter : Ctrl+C."
+    dire "Aucune trace n'est envoyée à LangSmith (LANGSMITH_TRACING=false)."
+    LANGSMITH_TRACING=false .venv/bin/langgraph dev
     ;;
   copilote)
     [ -f scripts/copilote-quotidien.sh ] || echec "scripts/copilote-quotidien.sh absent"

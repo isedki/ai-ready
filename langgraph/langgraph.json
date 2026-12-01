@@ -1,0 +1,6 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "tri_des_mails": "./demo_triage.py:graph"
+  }
+}
